@@ -32,3 +32,11 @@ m5out
 configs/example/memcheck.cfg
 configs/dram/lowp_sweep.cfg
 .pyenv
+results/
+wib_speedup_stats/
+*.pdf
+*.log
+*.txt
+*.zip
+*.patch
+scripts/
