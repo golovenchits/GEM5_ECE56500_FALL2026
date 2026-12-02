@@ -1472,7 +1472,7 @@ BaseCache::access(PacketPtr pkt, CacheBlk *&blk, Cycles &lat,
         }
 
         satisfyRequest(pkt, blk);
-        maintainClusivity(pkt->fromCache(), blk);
+        maintainClusivity(pkt->fromCache(), blk, &writebacks);
 
         return true;
     }
@@ -1494,14 +1494,25 @@ BaseCache::access(PacketPtr pkt, CacheBlk *&blk, Cycles &lat,
 }
 
 void
-BaseCache::maintainClusivity(bool from_cache, CacheBlk *blk)
+BaseCache::maintainClusivity(bool from_cache, CacheBlk *blk,
+                             PacketList *writebacks)
 {
-    if (from_cache && blk && blk->isValid() &&
-        !blk->isSet(CacheBlk::DirtyBit) && clusivity == enums::mostly_excl) {
-        // if we have responded to a cache, and our block is still
-        // valid, but not dirty, and this cache is mostly exclusive
-        // with respect to the cache above, drop the block
-        invalidateBlock(blk);
+    if (from_cache && blk && blk->isValid()){
+        if (!blk->isSet(CacheBlk::DirtyBit) && clusivity == enums::mostly_excl) {
+            // if we have responded to a cache, and our block is still
+            // valid, but not dirty, and this cache is mostly exclusive
+            // with respect to the cache above, drop the block
+            invalidateBlock(blk);
+
+        }
+        else if(clusivity == enums::victim){
+            if (!blk->isSet(CacheBlk::DirtyBit)) {
+                invalidateBlock(blk);
+            } else if (writebacks) {
+                evictBlock(blk, *writebacks);
+            }
+        }
+
     }
 }
 

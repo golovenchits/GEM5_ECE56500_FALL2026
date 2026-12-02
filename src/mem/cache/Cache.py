@@ -48,7 +48,7 @@ from m5.objects.Tags import *
 
 # Enum for cache clusivity, currently mostly inclusive or mostly
 # exclusive.
-class Clusivity(Enum): vals = ['mostly_incl', 'mostly_excl']
+class Clusivity(Enum): vals = ['mostly_incl', 'mostly_excl', 'victim']
 
 class WriteAllocator(SimObject):
     type = 'WriteAllocator'

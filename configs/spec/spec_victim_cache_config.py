@@ -165,6 +165,13 @@ parser.add_argument("--enable-victim-cache", action='store_true', dest='victim_c
 parser.add_argument("--disable-victim-cache", action='store_false', dest='victim_cache_enabled',
                     help="Disable victim cache (2-level: L1->L2, L2 is 128KB like baseline)")
 parser.set_defaults(victim_cache_enabled=True)  # Default: victim cache ON
+parser.add_argument("--vc-policy", choices=['victim', 'mostly_excl'],
+                    default='victim',
+                    help="Victim cache policy: 'victim' (our implementation) "
+                         "or 'mostly_excl' (gem5's built-in policy)")
+parser.add_argument("--vc-entries", type=int, default=64,
+                    help="Victim cache entries (fully associative), "
+                         "e.g. 16 or 64")
 
 # Fast-forward and Simulation Control Parameters
 parser.add_argument("--ff-instructions", type=int, default=0,
@@ -302,8 +309,13 @@ else:
         
         # L2 Cache (Victim Cache): 64 entries, fully-assoc, 1 cycle, mostly_excl
         # This simulates a victim cache between L1 and L3
-        system.l2 = VictimCacheL2(clk_domain=system.cpu_clk_domain)
-        print("L2 (Victim):  4KB (64 entries), fully-assoc, 1 cycle, mostly_excl")
+        vc_bytes = args.vc_entries * args.cacheline_size
+        system.l2 = VictimCacheL2(clk_domain=system.cpu_clk_domain,
+                                  size=f"{vc_bytes}B",
+                                  assoc=args.vc_entries,
+                                  clusivity=args.vc_policy)
+        print(f"L2 (Victim):  {vc_bytes}B ({args.vc_entries} entries), "
+              f"fully-assoc, 1 cycle, {args.vc_policy}")
         
         # Create crossbars for three-level hierarchy
         # L1 <- tol2bus -> L2 <- tol3bus -> L3 <- membus -> Memory
@@ -344,7 +356,7 @@ else:
         if args.victim_cache_enabled:
             # Victim cache config: Send L1 evictions to victim cache
             dcache.writeback_clean = True
-            icache.writeback_clean = False 
+            icache.writeback_clean = True
         else:
             # Baseline config: Normal L1 behavior (no writeback of clean lines)
             dcache.writeback_clean = False

@@ -752,7 +752,8 @@ class BaseCache : public ClockedObject
      * @param from_cache Whether we have dealt with a packet from a cache
      * @param blk The block that should potentially be dropped
      */
-    void maintainClusivity(bool from_cache, CacheBlk *blk);
+    void maintainClusivity(bool from_cache, CacheBlk *blk,
+                           PacketList *writebacks = nullptr);
 
     /**
      * Try to evict the given blocks. If any of them is a transient eviction,

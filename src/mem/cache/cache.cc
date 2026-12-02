@@ -533,7 +533,8 @@ Cache::createMissPacket(PacketPtr cpu_pkt, CacheBlk *blk,
         // * this cache is mostly exclusive and will not fill (since
         //   it does not fill it will have to writeback the dirty data
         //   immediately which generates uneccesary writebacks).
-        bool force_clean_rsp = isReadOnly || clusivity == enums::mostly_excl;
+        bool force_clean_rsp = isReadOnly || clusivity == enums::mostly_excl 
+            || clusivity == enums::victim;
         cmd = needsWritable ? MemCmd::ReadExReq :
             (force_clean_rsp ? MemCmd::ReadCleanReq : MemCmd::ReadSharedReq);
     }
@@ -635,7 +636,7 @@ Cache::handleAtomicReqMiss(PacketPtr pkt, CacheBlk *&blk,
                 blk = handleFill(bus_pkt, blk, writebacks,
                                  allocOnFill(pkt->cmd));
                 satisfyRequest(pkt, blk);
-                maintainClusivity(pkt->fromCache(), blk);
+                maintainClusivity(pkt->fromCache(), blk, &writebacks);
             } else {
                 // we're satisfying the upstream request without
                 // modifying cache state, e.g., a write-through
