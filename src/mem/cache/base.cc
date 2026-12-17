@@ -1493,6 +1493,16 @@ BaseCache::access(PacketPtr pkt, CacheBlk *&blk, Cycles &lat,
     return false;
 }
 
+bool
+BaseCache::victimForward(const PacketPtr pkt, const CacheBlk *blk) const
+{
+    return clusivity == enums::victim && !(blk && blk->isValid()) &&
+        pkt->fromCache() && !pkt->req->isUncacheable() &&
+        (pkt->cmd == MemCmd::ReadSharedReq ||
+         pkt->cmd == MemCmd::ReadCleanReq ||
+         pkt->cmd == MemCmd::ReadExReq);
+}
+
 void
 BaseCache::maintainClusivity(bool from_cache, CacheBlk *blk,
                              PacketList *writebacks)
@@ -1909,8 +1919,11 @@ BaseCache::sendMSHRQueuePacket(MSHR* mshr)
 
     // either a prefetch that is not present upstream, or a normal
     // MSHR request, proceed to get the packet to send downstream
-    PacketPtr pkt = createMissPacket(tgt_pkt, blk, mshr->needsWritable(),
-                                     mshr->isWholeLineWrite());
+    PacketPtr pkt = mshr->getNumTargets() == 1 &&
+        mshr->getTarget()->pkt == tgt_pkt && victimForward(tgt_pkt, blk) ?
+        nullptr :
+        createMissPacket(tgt_pkt, blk, mshr->needsWritable(),
+                         mshr->isWholeLineWrite());
 
     mshr->isForward = (pkt == nullptr);
 

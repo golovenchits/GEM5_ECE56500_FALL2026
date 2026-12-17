@@ -755,6 +755,8 @@ class BaseCache : public ClockedObject
     void maintainClusivity(bool from_cache, CacheBlk *blk,
                            PacketList *writebacks = nullptr);
 
+    bool victimForward(const PacketPtr pkt, const CacheBlk *blk) const;
+
     /**
      * Try to evict the given blocks. If any of them is a transient eviction,
      * that is, the block is present in the MSHR queue all evictions are

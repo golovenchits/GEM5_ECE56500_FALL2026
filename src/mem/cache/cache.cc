@@ -533,8 +533,7 @@ Cache::createMissPacket(PacketPtr cpu_pkt, CacheBlk *blk,
         // * this cache is mostly exclusive and will not fill (since
         //   it does not fill it will have to writeback the dirty data
         //   immediately which generates uneccesary writebacks).
-        bool force_clean_rsp = isReadOnly || clusivity == enums::mostly_excl 
-            || clusivity == enums::victim;
+        bool force_clean_rsp = isReadOnly || clusivity == enums::mostly_excl;
         cmd = needsWritable ? MemCmd::ReadExReq :
             (force_clean_rsp ? MemCmd::ReadCleanReq : MemCmd::ReadSharedReq);
     }
@@ -584,7 +583,8 @@ Cache::handleAtomicReqMiss(PacketPtr pkt, CacheBlk *&blk,
 
     // only misses left
 
-    PacketPtr bus_pkt = createMissPacket(pkt, blk, pkt->needsWritable(),
+    PacketPtr bus_pkt = victimForward(pkt, blk) ? nullptr :
+        createMissPacket(pkt, blk, pkt->needsWritable(),
                                          pkt->isWholeLineWrite(blkSize));
 
     bool is_forward = (bus_pkt == nullptr);
@@ -851,8 +851,10 @@ Cache::serviceMSHRTargets(MSHR *mshr, const PacketPtr pkt, CacheBlk *blk)
                 // not a cache fill, just forwarding response
                 // responseLatency is the latency of the return path
                 // from lower level cahces/memory to the core.
+                const bool victim_fwd_read = clusivity == enums::victim &&
+                    mshr->isForward && pkt->isRead();
                 completion_time += clockEdge(responseLatency) +
-                    pkt->payloadDelay;
+                    (victim_fwd_read ? 0 : pkt->payloadDelay);
                 if (!is_error) {
                     if (pkt->isRead()) {
                         // sanity check
